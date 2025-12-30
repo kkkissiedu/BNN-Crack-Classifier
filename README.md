@@ -1,44 +1,74 @@
-# 📸 Probabilistic Crack Detection with MC Dropout
+# BNN Crack Classifier — Probabilistic Concrete Crack Detection
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue?logo=python)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-1.12+-ee4c2c?logo=pytorch)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+Binary classification of concrete surface images (Cracked / Intact) using MC Dropout on a ResNet18 backbone, with per-prediction uncertainty quantification via predictive entropy and mutual information.
 
-> A deep learning model that not only classifies concrete images as 'Cracked' or 'Intact' but also quantifies its own uncertainty—a critical step towards building reliable, safety-aware AI systems for structural inspection.
+## Results
 
----
+| Metric    | Value  |
+|-----------|--------|
+| Val Acc   | 0.000  |
+| Test Acc  | 0.000  |
+| Test F1   | 0.000  |
+| Precision | 0.000  |
+| Recall    | 0.000  |
+| Params    | 11.2 M |
 
-## 📌 Overview
+*Trained on Concrete Crack Images for Classification. Evaluated on held-out 10% test split.*
 
-This project implements a modern approach to automated visual inspection using a probabilistic deep learning model. The classifier is built on a **ResNet18** architecture and leverages **transfer learning** for high performance and rapid training.
+## Architecture
 
-Crucially, it uses **Monte Carlo (MC) Dropout** to approximate Bayesian inference. This allows the model to produce an uncertainty score with each prediction, enabling it to "know what it doesn't know" when faced with ambiguous or novel images.
+ResNet18 backbone pretrained on ImageNet with a two-layer dropout head (512 → 256 → 2). The backbone is frozen for the first `UNFREEZE_EPOCH` epochs, then fine-tuned end-to-end at a reduced learning rate. At inference, `model.train()` is called with the backbone frozen in eval mode, activating dropout for MC sampling. Uncertainty is reported as predictive entropy (total uncertainty) and mutual information / BALD (epistemic uncertainty).
 
----
-
-## ✅ Key Features
-
--   **🎯 High Accuracy:** Achieves >99% classification accuracy on the validation set through transfer learning.
--   **🤔 Uncertainty Quantification:** Uses MC Dropout to identify ambiguous images, which is critical for real-world deployment where reliability is paramount.
--   **🚀 Modern Technique:** Employs a widely-adopted method for uncertainty estimation that is compatible with the latest deep learning frameworks.
--   **⏱️ Efficient Training:** The entire training and evaluation process can be completed in under an hour on a standard GPU.
-
----
-
-## 📈 Results & Uncertainty Visualization
-
-The key output of this model is its ability to distinguish between confident predictions and uncertain ones. The model correctly identifies that it is uncertain when faced with ambiguous images (e.g., poor lighting, unusual textures), effectively flagging them for human review.
-
-![MC Dropout](bnn_crack_classifier_results.png)
-
----
-
-## 🛠️ Getting Started
-
-### Prerequisites
-
-Ensure you have a Python environment with the following packages installed.
+## Setup
 
 ```bash
-# Install required packages
-pip install torch torchvision scikit-learn matplotlib tqdm scipy
+conda activate cuda_pt
+pip install -r requirements.txt
+```
+
+## Usage
+
+**Train:**
+```bash
+python train.py
+```
+
+**Evaluate (test set, MC Dropout):**
+```bash
+python evaluate.py
+```
+
+**Visualise uncertainty:**
+```bash
+python visualise.py
+```
+
+**Single-image inference:**
+```bash
+python predict.py path/to/image.jpg
+```
+
+## Dataset
+
+```
+Concrete Crack Images for Classification/
+    train/
+        Cracked/    (images)
+        Intact/     (images)
+    val/
+        Cracked/    (images)
+        Intact/     (images)
+```
+
+The dataloader combines train and val splits, then re-partitions into 80/10/10 train/val/test using stratified sampling. Source: [Concrete Crack Images for Classification — Mendeley Data](https://data.mendeley.com/datasets/5y9wdsg2zt/2).
+
+## Citation
+
+```
+@article{zhang2016road,
+  title   = {Road crack detection using deep convolutional neural network},
+  author  = {Zhang, Lei and Yang, Fan and Zhang, Yimin Daniel and Zhu, Ying Julie},
+  journal = {IEEE International Conference on Image Processing},
+  year    = {2016},
+}
+```
